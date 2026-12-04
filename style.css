@@ -68,3 +68,8 @@ a.btn{display:inline-block;background:#25d366;color:#04210f;font-weight:600;bord
 .aviso{background:#3a2d0b;border:1px solid #7a5c12;color:#ffe27a;border-radius:8px;padding:12px 14px;margin-bottom:14px}
 pre.msg{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;font:15px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;margin:0 0 14px}
 @media(max-width:640px){.row2{grid-template-columns:1fr}main{padding:12px}}
+a.ct{color:#7dd3fc;text-decoration:none;white-space:nowrap}
+a.ct:hover{text-decoration:underline}
+.contatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px}
+.contatos>div{background:var(--card);border-radius:8px;padding:12px 14px}
+.contatos span{display:block;color:var(--muted);font-size:12px}

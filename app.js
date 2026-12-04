@@ -22,7 +22,14 @@ const hhmm = t => (t || '').slice(0, 5);
 const initial = n => (n || '?').trim().charAt(0).toUpperCase();
 const hm = h => { const m = Math.round(Number(h) * 60); return `${Math.floor(m / 60)}h ${pad(m % 60)}m`; };
 const hoursBetween = (i, f) => { const [a, b] = i.split(':').map(Number), [c, d] = f.split(':').map(Number); return ((c * 60 + d) - (a * 60 + b)) / 60; };
-const wa = tel => { const d = String(tel || '').replace(/\D/g, ''); return d ? (d.length <= 11 ? '55' + d : d) : ''; };
+const wa = tel => { const d = String(tel || '').replace(/\D/g, ''); return d.length >= 10 ? (d.length <= 11 ? '55' + d : d) : ''; };
+// Contato clicável: e-mail -> mailto, telefone -> WhatsApp, outro texto -> só mostra
+const ct = v => {
+  if (!v || v === '--') return '<span style="color:var(--muted)">—</span>';
+  if (v.includes('@')) return `<a class="ct" href="mailto:${esc(v)}">${esc(v)}</a>`;
+  const n = wa(v);
+  return n ? `<a class="ct" href="https://wa.me/${n}" target="_blank" rel="noopener">${esc(v)}</a>` : esc(v);
+};
 
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -143,8 +150,8 @@ async function dashboard(v) {
     ${stat(aulasMes.length + ' · ' + num(horasMes) + 'h', 'Aulas no mês')}
     ${stat(brl(valorMes), 'Valor das aulas no mês')}</div>
     <h3>Quem está devendo</h3>
-    ${dev.length ? `<div class="tablewrap"><table><thead><tr><th>Aluno</th><th>Responsável</th><th>Horas</th><th>Devendo</th><th></th></tr></thead><tbody>
-    ${dev.map(a => `<tr><td>${esc(a.nome)}</td><td>${esc(a.responsavel)}</td><td>${num(a.devendo_h)}h</td><td><b>${brl(a.devendo_rs)}</b></td>
+    ${dev.length ? `<div class="tablewrap"><table><thead><tr><th>Aluno</th><th>Contato do aluno</th><th>Responsável</th><th>Contato do responsável</th><th>Horas</th><th>Devendo</th><th></th></tr></thead><tbody>
+    ${dev.map(a => `<tr><td>${esc(a.nome)}</td><td>${ct(a.contato_aluno)}</td><td>${esc(a.responsavel)}</td><td>${ct(a.contato_responsavel)}</td><td>${num(a.devendo_h)}h</td><td><b>${brl(a.devendo_rs)}</b></td>
       <td class="act"><button class="link" data-cob="${a.id}">Cobrança</button><button class="link" data-pay="${a.id}">Registrar pagamento</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Ninguém devendo. 🎉</div>'}
     <h3 style="margin-top:24px">Aulas de hoje (${fmtDate(hoje)})</h3>
     ${aulasHoje.length ? `<div class="tablewrap"><table><tbody>${aulasHoje.map(a => `<tr><td>${hhmm(a.inicio)}–${hhmm(a.fim)}</td><td>${esc(a.nome)}</td><td>${num(a.horas)}h</td><td><span class="tag ${a.situacao.replace(' ', '')}">${a.situacao}</span></td></tr>`).join('')}</tbody></table></div>`
@@ -160,8 +167,8 @@ async function devedores(v) {
   al.sort((a, b) => ord[stSaldo(a)] - ord[stSaldo(b)] || b.devendo_rs - a.devendo_rs || a.nome.localeCompare(b.nome));
   const total = al.reduce((s, a) => s + Number(a.devendo_rs), 0);
   v.innerHTML = `<div class="bar"><span class="grow" style="color:var(--muted)">Total devendo: <b style="color:#fff;font-size:20px">${brl(total)}</b> · saldo desde ${fmtDate(cfgBase)}</span></div>
-    <div class="tablewrap"><table><thead><tr><th>Aluno</th><th>Responsável</th><th>Preço/h</th><th>Saldo inicial</th><th>Dadas</th><th>Pagas</th><th>Saldo atual</th><th>Situação</th><th>Devendo</th><th></th></tr></thead><tbody>
-    ${al.map(a => `<tr><td>${esc(a.nome)}</td><td>${esc(a.responsavel)}<br><span style="color:var(--muted);font-size:12px">${esc(a.contato_responsavel)}</span></td>
+    <div class="tablewrap"><table><thead><tr><th>Aluno</th><th>Contato do aluno</th><th>Responsável</th><th>Contato do responsável</th><th>Preço/h</th><th>Saldo inicial</th><th>Dadas</th><th>Pagas</th><th>Saldo atual</th><th>Situação</th><th>Devendo</th><th></th></tr></thead><tbody>
+    ${al.map(a => `<tr><td>${esc(a.nome)}</td><td>${ct(a.contato_aluno)}</td><td>${esc(a.responsavel)}</td><td>${ct(a.contato_responsavel)}</td>
     <td>${brl(a.preco_hora)}</td><td>${num(a.saldo_inicial_h)}</td><td>${num(a.horas_dadas)}</td><td>${num(a.horas_pagas)}</td>
     <td><b>${num(a.saldo_atual)}h</b></td><td><span class="tag ${stSaldo(a).replace(' ', '').replace('é', 'e')}">${stSaldo(a)}</span></td><td>${a.devendo_rs > 0 ? `<b>${brl(a.devendo_rs)}</b>` : '—'}</td>
     <td class="act">${a.devendo_rs > 0 ? `<button class="link" data-cob="${a.id}">Cobrança</button>` : ''}<button class="link" data-pay="${a.id}">Pagamento</button></td></tr>`).join('')}</tbody></table></div>`;
@@ -198,7 +205,9 @@ async function cobranca(v) {
     }
   }
   v.innerHTML = `<div class="bar"><select id="sel">${al.map(x => `<option value="${x.id}" ${x.id === state.cobAluno ? 'selected' : ''}>${esc(x.nome)}${x.devendo_rs > 0 ? ' — ' + brl(x.devendo_rs) : ''}</option>`).join('')}</select>
-    ${a?.contato_responsavel ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa(a.contato_responsavel)}">Abrir WhatsApp de ${esc(a.responsavel || 'responsável')}</a>` : ''}</div>
+    ${wa(a?.contato_responsavel) ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa(a.contato_responsavel)}">WhatsApp de ${esc(a.responsavel || 'responsável')}</a>` : ''}
+    ${wa(a?.contato_aluno) ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa(a.contato_aluno)}">WhatsApp de ${esc(a.nome)}</a>` : ''}</div>
+    ${a ? `<div class="contatos"><div><span>Responsável</span><b>${esc(a.responsavel || '—')}</b> ${ct(a.contato_responsavel)}</div><div><span>Aluno</span><b>${esc(a.nome)}</b> ${ct(a.contato_aluno)}</div></div>` : ''}
     ${aviso ? `<div class="aviso">${esc(aviso)}</div>` : ''}
     ${texto ? `<pre class="msg" id="msg">${esc(texto)}</pre><div class="bar"><button class="primary" id="copy">Copiar mensagem</button><span style="color:var(--muted)">Só gera o texto: nada é enviado aos pais. Confira a chave Pix em “Alunos”.</span></div>` : ''}`;
   document.getElementById('sel').onchange = e => { state.cobAluno = Number(e.target.value); cobranca(v); };
@@ -314,9 +323,8 @@ async function alunos(v) {
     alunos(v);
   }, '<div style="color:var(--muted);font-size:13px;margin-top:8px">O saldo inicial vale na data base. Depois dela o saldo muda sozinho com aulas e pagamentos.</div>');
   v.innerHTML = `<div class="bar"><span class="grow" style="color:var(--muted)">${al.filter(a => a.ativo).length} alunos ativos</span><button id="cfg">Pix e data base</button><button class="primary" id="new">+ Aluno</button></div>
-    <div class="tablewrap"><table><thead><tr><th>Aluno</th><th>Responsável</th><th>Contatos</th><th>Preço/h</th><th>WhatsApp</th><th>Saldo atual</th><th>Obs.</th><th></th></tr></thead><tbody>
-    ${al.map(a => `<tr style="${a.ativo ? '' : 'opacity:.5'}"><td>${esc(a.nome)}</td><td>${esc(a.responsavel)}</td>
-    <td>${a.contato_responsavel ? `<a href="https://wa.me/${wa(a.contato_responsavel)}" target="_blank" rel="noopener" style="color:#7dd3fc">${esc(a.contato_responsavel)}</a>` : ''}<br><span style="color:var(--muted);font-size:12px">${esc(a.contato_aluno)}</span></td>
+    <div class="tablewrap"><table><thead><tr><th>Aluno</th><th>Contato do aluno</th><th>Responsável</th><th>Contato do responsável</th><th>Preço/h</th><th>WhatsApp</th><th>Saldo atual</th><th>Obs.</th><th></th></tr></thead><tbody>
+    ${al.map(a => `<tr style="${a.ativo ? '' : 'opacity:.5'}"><td>${esc(a.nome)}</td><td>${ct(a.contato_aluno)}</td><td>${esc(a.responsavel)}</td><td>${ct(a.contato_responsavel)}</td>
     <td>${brl(a.preco_hora)}</td><td>${a.whatsapp || ''}</td><td>${num(a.saldo_atual)}h</td><td>${esc(a.obs)}</td>
     <td class="act"><button class="link" data-e="${a.id}">Editar</button></td></tr>`).join('')}</tbody></table></div>`;
   document.getElementById('new').onclick = () => form(null);
