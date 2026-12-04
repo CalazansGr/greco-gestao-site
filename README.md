@@ -1,15 +1,12 @@
 # Método Greco — Gestão
 
-Site estático (HTML/JS) + Supabase. Perfis estilo Netflix, um por professor.
+Site estático (HTML/JS) + Supabase. Perfis estilo Netflix (um por professor).
+Controle por **saldo de horas por aluno**, igual à planilha "Organização Aulas":
 
-- **Alunos**: valor por hora-aula e aulas/mês individuais.
-- **Histórico de aulas**: valor = valor/h-aula do aluno × horas-aula. Aula "Realizada" gera cobrança pendente.
-- **Pagamentos**: pendente/pago, forma e data.
-- **Material**: textos da planilha.
+saldo atual = saldo inicial + horas pagas após a data base − horas dadas após a data base (negativo = devendo).
 
-## Setup
-1. Supabase → SQL Editor: rode `supabase/schema.sql`, depois `supabase/seed.sql`.
-2. Authentication → Users → crie seu usuário (e-mail/senha) e desligue "Allow new users to sign up".
-3. Preencha `config.js` (URL + anon key).
-4. GitHub → Settings → Pages: deploy da branch `main`, pasta raiz.
-5. Keep-alive: Settings → Secrets → Actions: `SUPABASE_URL` e `SUPABASE_ANON_KEY`. A Action `keepalive.yml` chama o banco a cada 3 dias.
+Abas: Hoje · Devedores · Cobrança (gera o texto com Pix) · Aulas · Pagamentos · Alunos.
+
+Os dados ficam só no Supabase (login obrigatório + RLS). Este repositório não contém dados de alunos.
+Setup: rode `supabase/schema.sql`, crie o usuário em Authentication, preencha `config.js`, ligue o GitHub Pages.
+A Action `keepalive.yml` chama o banco a cada 3 dias (secrets `SUPABASE_URL` e `SUPABASE_ANON_KEY`).

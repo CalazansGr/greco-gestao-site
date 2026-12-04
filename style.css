@@ -57,3 +57,14 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 #toast.show{opacity:1}
 .bar-prog{height:6px;background:#333;border-radius:4px;overflow:hidden;margin-top:6px}
 .bar-prog i{display:block;height:100%;background:var(--red)}
+.tag.Emaberto,.tag.Devendo{background:#4d1d1d;color:#ff9a9a}
+.tag.Parcial,.tag.Avulsa{background:#5a4a12;color:#ffe27a}
+.tag.Credito{background:#12394d;color:#7dd3fc}
+.tag.Emdia{background:#1d4d2e;color:#7dffa9}
+.stat.red b{color:#ff6b6b}
+.full{grid-column:1 / -1}
+h3{margin:0 0 10px}
+a.btn{display:inline-block;background:#25d366;color:#04210f;font-weight:600;border-radius:6px;padding:8px 14px;text-decoration:none}
+.aviso{background:#3a2d0b;border:1px solid #7a5c12;color:#ffe27a;border-radius:8px;padding:12px 14px;margin-bottom:14px}
+pre.msg{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;font:15px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;margin:0 0 14px}
+@media(max-width:640px){.row2{grid-template-columns:1fr}main{padding:12px}}
